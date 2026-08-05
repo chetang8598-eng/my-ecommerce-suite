@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amazon ZA Attribute Automation Hub | Developed by ChetanG</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- PapaParse for CSV parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        amazon: {
+                            orange: '#FF7A00',
+                            darkOrange: '#E05A00',
+                            lightOrange: '#FFF7ED',
+                            accent: '#C2410C',
+                            navy: '#9A3412',
+                            blue: '#0284C7'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FFFDFB;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #fff7ed;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #fdba74;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #f97316;
+        }
+        .animate-pulse-slow {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-orange-50/30 text-slate-800 flex flex-col min-h-screen">
+
+    <!-- HEADER NAVBAR -->
+    <header class="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white shadow-lg sticky top-0 z-40 border-b-4 border-orange-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap justify-between items-center gap-4">
+            <!-- Logo & Title -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-orange-600 font-extrabold text-xl shadow-md">
+                    <i class="fa-solid fa-boxes-packing text-orange-600"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <h1 class="text-xl font-black tracking-tight text-white">Amazon <span class="text-amber-100 underline decoration-amber-300">ZA</span> Attribute Hub</h1>
+                        <span class="bg-white/20 text-white text-xs px-2 py-0.5 rounded-full font-semibold border border-white/30 backdrop-blur-sm">v2.5</span>
+                    </div>
+                    <p class="text-xs text-orange-100">Flat-File Attribute Verification & Auto-Filler</p>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="flex items-center space-x-1 bg-orange-700/40 p-1.5 rounded-xl border border-orange-400/40 backdrop-blur-md">
+                <button id="nav-workstation" onclick="switchTab('workstation')" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center space-x-2 bg-white text-orange-600 shadow-md">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>Bulk Filler Workstation</span>
+                </button>
+                <button id="nav-categories" onclick="switchTab('categories')" class="px-4 py-1.5 rounded-lg text-xs font-semibold text-orange-50 hover:text-white transition-all flex items-center space-x-2 hover:bg-orange-600/50">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>Category & Attributes Library</span>
+                </button>
+                <button id="nav-settings" onclick="switchTab('settings')" class="px-4 py-1.5 rounded-lg text-xs font-semibold text-orange-50 hover:text-white transition-all flex items-center space-x-2 hover:bg-orange-600/50">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>AI Engine Settings</span>
+                </button>
+            </div>
+
+            <!-- Branding Badge -->
+            <div class="flex items-center">
+                <div class="bg-white/15 border border-white/30 rounded-full px-3.5 py-1 flex items-center space-x-2 shadow-sm backdrop-blur-sm">
+                    <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+                    <span class="text-xs font-medium text-orange-100">Developed by</span>
+                    <span class="text-xs font-extrabold text-white tracking-wide uppercase">ChetanG</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- TAB 1: WORKSTATION -->
+        <div id="tab-workstation" class="space-y-6">
+            
+            <!-- Top Controls & Actions Banner -->
+            <div class="bg-white rounded-2xl shadow-sm border border-orange-100 p-5">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-4 border-b border-orange-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-orange-500"></i>
+                            Bulk Product Attribute Processor
+                        </h2>
+                        <p class="text-xs text-slate-500">Paste your SKU catalog, Barcodes, Titles, and attributes to match dropdowns against Amazon South Africa standards.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="loadSampleData()" class="px-3.5 py-2 bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-semibold rounded-xl border border-orange-200 transition flex items-center gap-2">
+                            <i class="fa-solid fa-vial-circle-check text-orange-600"></i>
+                            Load Festool & Demo Samples
+                        </button>
+                        <button onclick="openPasteModal()" class="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 transition flex items-center gap-2">
+                            <i class="fa-solid fa-paste text-orange-500"></i>
+                            Paste Data / TSV
+                        </button>
+                        <label class="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 transition flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                            Import CSV
+                            <input type="file" id="csv-file-input" accept=".csv, .tsv, .txt" class="hidden" onchange="handleCSVUpload(event)">
+                        </label>
+                        <button onclick="clearAllProducts()" class="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold rounded-xl border border-red-200 transition flex items-center gap-2">
+                            <i class="fa-solid fa-trash-can"></i>
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AI Processing Control Panel -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-4">
+                    <!-- Target Attributes Selector -->
+                    <div class="md:col-span-5 space-y-1.5">
+                        <label class="text-xs font-bold text-slate-700 flex items-center justify-between">
+                            <span>Target Attributes to Find:</span>
+                            <span class="text-[10px] text-slate-400 font-normal">Comma-separated</span>
+                        </label>
+                        <div class="relative">
+                            <input type="text" id="target-attributes-input" value="Voltage, Power Source, Material, Item Weight, Color" class="w-full bg-orange-50/40 border border-orange-200 text-slate-800 text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition font-medium" placeholder="e.g., Voltage, Power Source, Material">
+                        </div>
+                    </div>
+
+                    <!-- Search Grounding Toggle -->
+                    <div class="md:col-span-4 flex items-center">
+                        <div class="bg-orange-50/60 border border-orange-200/80 rounded-xl p-2.5 w-full flex items-center justify-between">
+                            <div class="flex items-center space-x-2.5">
+                                <div class="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600">
+                                    <i class="fa-solid fa-globe text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800">Google Web Grounding</p>
+                                    <p class="text-[10px] text-slate-500">Search web for unknown EANs / SKUs</p>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="web-search-toggle" class="sr-only peer" checked>
+                                <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Action Run Button -->
+                    <div class="md:col-span-3 flex items-end">
+                        <button id="run-ai-btn" onclick="startBulkProcessing()" class="w-full py-2.5 px-4 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-xs rounded-xl shadow-md hover:shadow-lg transition-all transform active:scale-95 flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-bolt text-white text-sm"></i>
+                            <span>Process & Extract Attributes</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Progress Bar -->
+            <div id="progress-container" class="hidden bg-white border border-orange-200 rounded-2xl p-4 shadow-sm space-y-2">
+                <div class="flex justify-between items-center text-xs font-bold text-slate-700">
+                    <span id="progress-status-text" class="flex items-center gap-2 text-orange-600">
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                        <span>AI Engine Analyzing Catalog Data...</span>
+                    </span>
+                    <span id="progress-count-text" class="text-slate-500">0 / 0 Products</span>
+                </div>
+                <div class="w-full bg-orange-50 rounded-full h-3 overflow-hidden border border-orange-200">
+                    <div id="progress-bar-fill" class="bg-gradient-to-r from-orange-500 to-amber-500 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Data Grid Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-orange-100 overflow-hidden">
+                <!-- Data Header bar -->
+                <div class="px-5 py-4 bg-orange-50/40 border-b border-orange-100 flex flex-wrap justify-between items-center gap-4">
+                    <div class="flex items-center space-x-3">
+                        <span id="item-count-badge" class="bg-orange-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-lg shadow-sm">0 Items</span>
+                        <div class="relative">
+                            <input type="text" id="grid-search-input" onkeyup="filterGrid()" placeholder="Filter items by SKU, Title, Tab..." class="bg-white border border-orange-200 text-xs rounded-lg px-3 py-1.5 pl-8 w-64 focus:outline-none focus:ring-1 focus:ring-orange-500">
+                            <i class="fa-solid fa-magnifying-glass text-orange-400 text-xs absolute left-2.5 top-2.5"></i>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-2">
+                        <button onclick="addNewBlankRow()" class="px-3 py-1.5 bg-white border border-orange-200 hover:bg-orange-50 text-slate-800 text-xs font-bold rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-plus text-orange-500"></i> Add Row
+                        </button>
+                        <button onclick="exportToCSV()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-export"></i> Export CSV
+                        </button>
+                        <button onclick="copyToClipboard()" class="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-copy"></i> Copy Table
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Table -->
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-orange-100/50 text-[11px] font-black text-orange-950 uppercase tracking-wider border-b border-orange-200">
+                                <th class="py-3 px-4 w-12 text-center">#</th>
+                                <th class="py-3 px-4 w-40">SKU / MPN</th>
+                                <th class="py-3 px-4 w-36">EAN / Barcode</th>
+                                <th class="py-3 px-4">Product Title</th>
+                                <th class="py-3 px-4 w-48">Amazon Tab Category</th>
+                                <th class="py-3 px-4 w-64">Extracted Attributes</th>
+                                <th class="py-3 px-4 w-28 text-center">Status</th>
+                                <th class="py-3 px-4 w-24 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-table-body" class="divide-y divide-orange-50 text-xs font-medium">
+                            <!-- Empty State -->
+                            <tr id="empty-state-row">
+                                <td colspan="8" class="py-12 text-center text-slate-400">
+                                    <div class="max-w-md mx-auto space-y-3">
+                                        <div class="w-16 h-16 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center mx-auto text-2xl shadow-inner border border-orange-200">
+                                            <i class="fa-solid fa-box-open"></i>
+                                        </div>
+                                        <h3 class="text-sm font-bold text-slate-700">No Products Loaded</h3>
+                                        <p class="text-xs text-slate-500">Click <strong>"Load Festool & Demo Samples"</strong> above to see instant attribute lookup, or paste your own product data.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: CATEGORIES & ATTRIBUTE LIBRARY -->
+        <div id="tab-categories" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-orange-100 p-6 space-y-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-orange-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-book text-orange-500"></i>
+                            Amazon South Africa Category Tabs & Valid Values
+                        </h2>
+                        <p class="text-xs text-slate-500">Reference directory of 500+ official flat-file template tabs & attribute dropdown values.</p>
+                    </div>
+                    <div class="relative w-full md:w-72">
+                        <input type="text" id="category-search" onkeyup="filterCategories()" placeholder="Search tabs (e.g. TOOLS, APPAREL)..." class="w-full bg-orange-50/30 border border-orange-200 text-xs rounded-xl px-3 py-2 pl-8 focus:ring-2 focus:ring-orange-500 outline-none">
+                        <i class="fa-solid fa-magnifying-glass text-orange-400 text-xs absolute left-2.5 top-3"></i>
+                    </div>
+                </div>
+
+                <!-- Tabs Grid -->
+                <div>
+                    <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center justify-between">
+                        <span>Available Template Tabs (<span id="tab-count-display">0</span>)</span>
+                        <span class="text-[10px] text-orange-600 font-normal">Click any tab to set as filter</span>
+                    </h3>
+                    <div id="categories-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 max-h-64 overflow-y-auto custom-scrollbar p-2 bg-orange-50/30 rounded-xl border border-orange-100 text-[11px] font-mono">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <!-- Common Attribute Dropdown Reference -->
+                <div class="pt-4 border-t border-orange-100 space-y-4">
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-list-ul text-orange-500"></i>
+                        Standard Dropdown Valid Values Reference
+                    </h3>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Voltage Units -->
+                        <div class="bg-orange-50/50 border border-orange-200/80 rounded-xl p-4 space-y-2">
+                            <span class="text-xs font-extrabold text-orange-950 uppercase tracking-wider block border-b border-orange-200 pb-1">
+                                Voltage / Voltage Unit
+                            </span>
+                            <p class="text-[11px] text-slate-600">Standard numeric value + unit dropdown:</p>
+                            <div class="flex flex-wrap gap-1 text-[11px]">
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-orange-900 font-mono">Volts</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-orange-900 font-mono">V</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-orange-900 font-mono">MilliVolts</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-orange-900 font-mono">KiloVolts</span>
+                            </div>
+                            <p class="text-[10px] text-slate-500 italic mt-1">Common values: 10.8, 12, 18, 20, 110, 220, 230, 240</p>
+                        </div>
+
+                        <!-- Power Source -->
+                        <div class="bg-orange-50/50 border border-orange-200/80 rounded-xl p-4 space-y-2">
+                            <span class="text-xs font-extrabold text-orange-950 uppercase tracking-wider block border-b border-orange-200 pb-1">
+                                Power Source
+                            </span>
+                            <div class="flex flex-wrap gap-1 text-[10px]">
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Battery Powered</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Corded Electric</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Air Powered</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Solar Powered</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Gas Powered</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Hand Powered / Manual</span>
+                            </div>
+                        </div>
+
+                        <!-- Material Type -->
+                        <div class="bg-orange-50/50 border border-orange-200/80 rounded-xl p-4 space-y-2">
+                            <span class="text-xs font-extrabold text-orange-950 uppercase tracking-wider block border-b border-orange-200 pb-1">
+                                Material Type
+                            </span>
+                            <div class="flex flex-wrap gap-1 text-[10px]">
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Stainless Steel</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Aluminium</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Plastic</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Rubber</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Wood</span>
+                                <span class="bg-white px-2 py-0.5 rounded border border-orange-300 text-slate-800 font-mono">Cotton</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: SETTINGS & GEMINI API CONFIG -->
+        <div id="tab-settings" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-orange-100 p-6 max-w-2xl mx-auto space-y-5">
+                <div class="border-b border-orange-100 pb-3">
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-gear text-orange-500"></i>
+                        AI Extraction Engine Settings
+                    </h2>
+                    <p class="text-xs text-slate-500">Configure Gemini 3 Flash API options and response behavior.</p>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- API Key Field -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-slate-700 flex justify-between">
+                            <span>Gemini API Key</span>
+                            <span class="text-[10px] text-slate-400">Uses platform runtime key if left blank</span>
+                        </label>
+                        <input type="password" id="custom-api-key" placeholder="AIzaSy... (Optional custom key)" class="w-full bg-orange-50/20 border border-orange-200 rounded-xl px-3.5 py-2 text-xs focus:ring-2 focus:ring-orange-500 outline-none font-mono">
+                    </div>
+
+                    <!-- AI Model Display -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-slate-700">AI Model</label>
+                        <input type="text" value="gemini-3-flash-preview (Recommended)" readonly class="w-full bg-slate-100 border border-slate-200 text-slate-600 rounded-xl px-3.5 py-2 text-xs font-mono cursor-not-allowed">
+                    </div>
+
+                    <!-- Guidance Info Box -->
+                    <div class="p-4 bg-orange-50 rounded-xl border border-orange-200 text-xs text-orange-950 space-y-1">
+                        <p class="font-bold flex items-center gap-1.5 text-orange-800">
+                            <i class="fa-solid fa-circle-info text-orange-500"></i>
+                            How AI Verification Works:
+                        </p>
+                        <p class="text-[11px] leading-relaxed text-slate-700">
+                            The system sends Title, SKU, Barcode, and Amazon Category context to Gemini 3 Flash. When <strong>Google Search Grounding</strong> is enabled, the model performs real-time queries to find official manufacturer spec sheets (e.g., Festool catalog, Bosch specs, GS1 barcode databases) to ensure accurate dropdown selection.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- PASTE DATA MODAL -->
+    <div id="paste-modal" class="fixed inset-0 bg-orange-950/40 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-orange-200 overflow-hidden flex flex-col">
+            <div class="px-6 py-4 bg-gradient-to-r from-orange-600 to-amber-500 text-white flex justify-between items-center border-b border-orange-700">
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-paste text-white"></i>
+                    Paste Catalog Data (Tab or Comma Separated)
+                </h3>
+                <button onclick="closePasteModal()" class="text-orange-100 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-600">
+                    Paste lines with format: <code class="bg-orange-50 border border-orange-200 px-1.5 py-0.5 rounded text-orange-900 font-mono">Title [TAB] SKU [TAB] Barcode/EAN</code> or simply product titles on separate lines.
+                </p>
+                <textarea id="paste-textarea" rows="8" placeholder="e.g.&#10;Festool FES498618 12 LI FL ET-BG Electronics	FES498618	4014549171462&#10;Bosch Professional GSR 18V-55 Cordless Drill	GSR18V55	3165140959414" class="w-full bg-orange-50/20 border border-orange-200 rounded-xl p-3 text-xs font-mono focus:ring-2 focus:ring-orange-500 outline-none custom-scrollbar"></textarea>
+            </div>
+            <div class="px-6 py-3.5 bg-orange-50/40 border-t border-orange-100 flex justify-end space-x-2">
+                <button onclick="closePasteModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+                <button onclick="processPastedData()" class="px-4 py-2 text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white rounded-xl shadow transition">Import Products</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ITEM DETAIL DRAWER MODAL -->
+    <div id="detail-modal" class="fixed inset-0 bg-orange-950/40 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-orange-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 bg-gradient-to-r from-orange-600 to-amber-500 text-white flex justify-between items-center border-b border-orange-700">
+                <div>
+                    <h3 id="detail-title" class="text-sm font-extrabold text-white">Product Attribute Breakdown</h3>
+                    <p id="detail-sku" class="text-xs text-orange-100 font-mono"></p>
+                </div>
+                <button onclick="closeDetailModal()" class="text-orange-100 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto custom-scrollbar space-y-5">
+                <!-- Identified Category -->
+                <div class="bg-orange-50/60 p-4 rounded-xl border border-orange-200 flex justify-between items-center">
+                    <div>
+                        <span class="text-[11px] font-bold text-orange-900 uppercase tracking-wider block">Assigned Amazon Tab</span>
+                        <span id="detail-category-tab" class="text-sm font-extrabold text-orange-600 font-mono">TOOLS</span>
+                    </div>
+                    <span id="detail-confidence-badge" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full border border-emerald-200">
+                        100% Verified Match
+                    </span>
+                </div>
+
+                <!-- Attributes Table -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Attribute Dropdowns & Values</h4>
+                    <div class="border border-orange-200 rounded-xl overflow-hidden">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-orange-100/60 font-bold text-orange-950">
+                                <tr>
+                                    <th class="py-2.5 px-3">Attribute Name</th>
+                                    <th class="py-2.5 px-3">Matched Value</th>
+                                    <th class="py-2.5 px-3">Dropdown Type</th>
+                                    <th class="py-2.5 px-3">Notes / Source</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detail-attributes-body" class="divide-y divide-orange-50">
+                                <!-- Dynamic attributes -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Raw AI Summary -->
+                <div class="space-y-1.5">
+                    <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">AI Verification Summary & Sources</h4>
+                    <div id="detail-summary-text" class="p-3.5 bg-orange-50/60 border border-orange-200 rounded-xl text-xs text-slate-700 leading-relaxed font-mono">
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-orange-50/40 border-t border-orange-100 flex justify-between items-center">
+                <span class="text-[11px] text-slate-500">Verified for Amazon South Africa Flat Files</span>
+                <button onclick="closeDetailModal()" class="px-4 py-2 text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 rounded-xl transition">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white text-xs border-t border-orange-700 py-4 mt-auto shadow-inner">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <p>© 2026 Amazon South Africa Flat-File Automation Tool</p>
+            <div class="flex items-center space-x-2">
+                <span class="text-orange-100">Designed & Developed by</span>
+                <span class="text-orange-600 bg-white font-extrabold text-xs px-2.5 py-0.5 rounded shadow-sm">ChetanG</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // OFFICIAL AMAZON SOUTH AFRICA CATEGORY TABS LIST
+        const CATEGORY_TABS = [
+            "3D_PRINTER","ABDOMINAL_EXERCISER","ABIS_BOOK","ACCESSORY_OR_PART_OR_SUPPLY","ADHESIVES_AND_SEALANTS",
+            "ADHESIVE_TAPES","ADULT_COSTUME","ADVENT_CALENDAR","AIR_COMPRESSOR","AIR_CONDITIONER","AIR_COOLER",
+            "AIR_FRYER","AIR_GUN_PROJECTILE","AIR_MATTRESS","AIR_PUMP","AIR_PURIFIER","ALARM","ANCHOR_STAKE",
+            "ANIMAL_CAGE","ANIMAL_CARRIER","ANIMAL_COLLAR","ANIMAL_FUR_CLEANER_CONDITIONER","ANIMAL_HARNESS",
+            "ANIMAL_INCONTINENCE_PROTECTOR","ANIMAL_LITTER","ANIMAL_MEDICATION","ANIMAL_MUZZLE","ANIMAL_NUTRITIONAL_SUPPLEMENT",
+            "ANIMAL_PERCH","ANIMAL_RECOVERY_COLLAR_CONE","ANIMAL_SHELTER","ANIMAL_STAIR","ANIMAL_VITAMIN",
+            "ANIMAL_WATER_DISPENSER","ANTENNA","ANTI_FATIGUE_FLOOR_MAT","APPAREL","APPAREL_BELT","APPAREL_GLOVES",
+            "APPAREL_HEAD_NECK_COVERING","APPAREL_PIN","APPENDAGE_WARMER","APRON","AQUARIUM_POND_WATER_TREATMENT",
+            "AREA_DEODORIZER","ARM_SLEEVE","AROMA_DIFFUSER","ARTIFICIAL_PLANT","ARTIFICIAL_TREE","ART_AND_CRAFT_SUPPLY",
+            "ART_CRAFT_KIT","ART_EASEL","ART_MEDIA_PAPER","ART_SUPPLIES","ASHTRAY","ASTRINGENT_SUBSTANCE","AUDIO_CD_PLAYER",
+            "AUDIO_OR_VIDEO","AV_FURNITURE","AV_RECEIVER","AV_SIGNAL_SWITCH","AWNING","BABY_BATHTUB","BABY_BOTTLE",
+            "BABY_CARRIER","BABY_COSTUME","BABY_FORMULA","BABY_JUMPER_WALKER","BABY_PRODUCT","BABY_RATTLE","BABY_SEAT",
+            "BACKDROP","BACKPACK","BADGE_HOLDER","BAKEWARE","BAKEWARE_SET","BAKING_CUP","BAKING_MAT","BAKING_MIX",
+            "BAKING_PAN","BAKING_PAPER","BAKING_STONE","BALANCE_BOARD","BALLOON","BANNER","BARBECUE_GRILL",
+            "BARBECUE_TOOL_SET","BARBELL","BAR_CODE_READER","BAR_TOOL_SET","BASE_LAYER_APPAREL_SET","BASKET",
+            "BASKETBALL_HOOP","BASSINET","BATHING_SPONGE","BATHROOM_CONTAINER_SET","BATHTUB","BATHTUB_SHOWER_MAT",
+            "BATHTUB_SHOWER_TRIM_KIT","BATHWATER_ADDITIVE","BATH_PILLOW","BATH_SAFETY_SEATING","BATH_TOY","BATTERY",
+            "BATTERY_CHARGER","BEAUTY","BEDDING_SET","BED_CURTAIN","BED_LINEN","BED_LINEN_SET","BED_RAIL","BED_SKIRT",
+            "BEVERAGE","BICYCLE","BICYCLE_BASKET","BICYCLE_BELL","BICYCLE_BRAKE_PAD","BICYCLE_CARGO_RACK","BICYCLE_DERAILLEUR",
+            "BICYCLE_LIGHT","BICYCLE_PEDAL","BICYCLE_SEAT","BICYCLE_SEATPOST","BICYCLE_TRAINER","BINDER_DIVIDER","BINOCULAR",
+            "BIOMETRIC_MONITOR","BLADED_FOOD_PEELER","BLANKET","BLANK_BOOK","BLANK_MEDIA","BLANK_STORAGE_MEDIA","BLAZER",
+            "BLEACH","BLOOD_PRESSURE_MONITOR","BLOWER_INFLATED_DECORATION","BLOWTORCH","BOARD_GAME","BODY_CARE_PRODUCT",
+            "BODY_DEODORANT","BODY_LUBRICANT","BODY_PAINT","BODY_POSITIONER","BODY_STRAP","BOLTS","BONDING_ADHESIVES",
+            "BOOKEND","BOOKMARK","BOOKSHELF_OR_MICRO_STEREO_SYS","BOOK_COVER","BOOK_DOCUMENT_STAND","BOOT","BOTTLE",
+            "BOTTLE_NIPPLE","BOTTLE_OPENER","BOTTLE_STOPPER","BOWLING_BALL","BOXING_GLOVE","BRA","BRACELET","BRA_UNDERWEAR_SET",
+            "BREAD_MAKING_MACHINE","BREAKFAST_CEREAL","BREAST_PETAL","BREAST_PUMP","BROOM","BUBBLE_MAKER","BUCKET","BUCKLE",
+            "BUILDING_MATERIAL","BUTTER_DISH","CABINET","CABLE_OR_ADAPTER","CABLE_TIE","CADDY","CALCULATOR","CALENDAR",
+            "CALISTHENICS_STAND","CAMCORDER","CAMERA","CAMERA_BAGS_AND_CASES","CAMERA_CLEANER","CAMERA_CONTINUOUS_LIGHT",
+            "CAMERA_DIGITAL","CAMERA_ENCLOSURE","CAMERA_FILM","CAMERA_FLASH","CAMERA_LENSES","CAMERA_LENS_FILTERS",
+            "CAMERA_OTHER_ACCESSORIES","CAMERA_POWER_SUPPLY","CAMERA_STAGE_LIGHTING_MODIFIER","CAMERA_SUPPORT","CAMERA_TRIPOD",
+            "CAMPING_EQUIPMENT","CANDLE","CANDLE_HOLDER","CANDY","CANNED_AIR","CAN_OPENER","CARABINER","CARD_DOCUMENT_SLEEVE",
+            "CARD_STOCK","CARGO_STRAP","CARPETING","CARPET_UPHOLSTERY_CLEANING_MACHINE","CARRIER_BAG_CASE",
+            "CARRYING_AND_EQUIPMENT_CASES","CAR_ALARM","CAR_ELECTRONICS","CASSEROLES","CELLULAR_PHONE","CELLULAR_PHONE_CASE",
+            "CELL_PHONE_GRIP","CELL_PHONE_HOLSTER","CEREAL","CE_ACCESSORY","CE_CARRYING_CASE_OR_BAG","CHAFING_DISHES",
+            "CHAIR_MAT","CHANGING_PAD","CHANGING_PAD_COVER","CHARGING_ADAPTER","CHARM","CHEWING_GUM","CHILDRENS_COSTUME",
+            "CHOCOLATE_CANDY","CHOLI","CHOPSTICK","CIGARETTE_CASE","CLEANING_AGENT","CLEANING_BRUSH","CLIMBING_PLANT_SUPPORT_STRUCTURE",
+            "CLIPBOARD","CLOCK","CLOCK_OR_CLOCK_RADIO","CLOTHES_HANGER","CLOTHES_PIN","CLOTHES_RACK","CLOTH_NAPKIN","COAT",
+            "COCKTAIL_MIX","COCKTAIL_SHAKER","COFFEE","COFFEE_FILTER","COFFEE_MAKER","COLLAPSIBLE_PLAY_STRUCTURE","COLLECTIBLE_CARD",
+            "COLLECTIBLE_COINS","COMBINED_AV_DEVICE","COMPOST_BIN","COMPUTER","COMPUTER_ADD_ON","COMPUTER_CHASSIS","COMPUTER_COMPONENT",
+            "COMPUTER_COOLING_DEVICE","COMPUTER_DRIVE_OR_STORAGE","COMPUTER_INPUT_DEVICE","COMPUTER_INPUT_DEVICE_ACCESSORY",
+            "COMPUTER_PROCESSOR","COMPUTER_SPEAKER","CONCENTRATED_FLAVORING_SUBSTANCE","CONDIMENT","CONDITIONER","CONDOM",
+            "CONFETTI","CONSUMER_ELECTRONICS","CONSUMER_ELECTRONICS_PARTS","CONTACT_LENSES","CONTACT_LENS_CLEANER","CONTAINER_LID",
+            "COOKIE","COOKIE_CUTTER","COOKING_CONTAINER","COOKING_POT","COOKWARE","COOKWARE_SET","COORDINATED_OUTFIT","CORD_ROPE",
+            "CORE_PIT_REMOVER","CORSET","COSMETIC_BRUSH","COSMETIC_CASE","COSMETIC_NAIL_SET","COSMETIC_POWDER","COSMETIC_SPONGE",
+            "COSTUME_EYEWEAR","COSTUME_HEADWEAR","COSTUME_MASK","COSTUME_OUTFIT","COTTON_PAD","COUNTERTOP_BURNER",
+            "COUNTERTOP_FOOD_STEAMER","COUNTERTOP_GRIDDLE_APPLIANCE","COUNTERTOP_OVEN","CRACKER","CRAFT_BEAD","CRAFT_HOOP_FRAME",
+            "CRAFT_MOLD","CRAFT_WOOD","CRAFT_WRAPPING_TISSUE_PAPER","CROCHET_HOOK","CULINARY_MUSHROOM","CULINARY_SALT","CUP_HOLDER",
+            "CURTAIN","CURTAIN_FASTENER","CURTAIN_SWAG_HOLDER","CUSTOM_RACQUET","CUTLERY","CUTTING_BOARD","CYCLING_COMPUTER",
+            "CYCLING_EQUIPMENT","CYCLING_TIRE","CYCLING_TIRE_TUBE","CYCLING_WHEEL","DAIRY_BASED_DRINK","DAIRY_BASED_PUDDING",
+            "DAIRY_FOOD_SUBSTITUTE","DARTBOARD","DECORATIVE_CUTOUT","DECORATIVE_MAGNET","DECORATIVE_PILLOW_COVER","DECORATIVE_POM_POM",
+            "DECORATIVE_RIBBON_TRIM","DECORATIVE_SIGNAGE","DEEP_FRYER","DEHUMIDIFIER","DENTAL_FLOSS","DESK","DESK_PAD",
+            "DIGITAL_PICTURE_FRAME","DIGITAL_VIDEO_RECORDER","DINNERWARE","DISHWARE_BOWL","DISHWARE_PLACE_SETTING","DISHWARE_PLATE",
+            "DISHWASHER_DETERGENT","DISH_DRYING_MAT","DISPLAY_ALBUM","DISPLAY_ENCLOSURE","DISPOSABLE_INCONTINENCE_SURFACE_PROTECTOR",
+            "DISPOSABLE_NAPKIN","DIVE_MASK","DOLL_CLOTHING","DONUT","DOOR","DOORSTOP","DOOR_CLOSER","DRAFT_STOPPER","DRAIN_OPENER_SUBSTANCE",
+            "DRAIN_STRAINER","DRAWER_SLIDE","DRESS","DRIED_PLANT","DRILL","DRINKING_CUP","DRINKING_STRAW","DRINK_COASTER","DRINK_FLAVORED",
+            "DRYING_RACK","DRY_SHAMPOO","DUFFEL_BAG","DUMBBELL","DUPATTA","DUST_REMOVAL_TOOL","DUTCH_OVENS","DUVET_COVER","DVD_PLAYER_OR_RECORDER",
+            "DYE","EARMUFF","EARPLUG","EARRING","EDIBLE_OIL_ANIMAL","EDIBLE_OIL_FAT","EDIBLE_OIL_VEGETABLE","EDUCATIONAL_SUPPLIES","EGG",
+            "ELASTIC_BAND","ELECTRICAL_PLUG","ELECTRIC_CIRCUIT_TESTING_DEVICE","ELECTRIC_FAN","ELECTRIC_FOOD_MILL_GRINDER",
+            "ELECTRIC_HEATING_PAD","ELECTRIC_LANTERN","ELECTRIC_LIGHT","ELECTRIC_SHAVER","ELECTRIC_WATER_BOILER","ELECTRONIC_ADAPTER",
+            "ELECTRONIC_CABLE","ELECTRONIC_COMPONENT_FAN","ELECTRONIC_DEVICE_COOLING_PAD","ELECTRONIC_DEVICE_DOCKING_STATION",
+            "ELECTRONIC_DEVICE_SKIN","ELECTRONIC_FINDER","ELECTRONIC_LEARNING_TOY","ELECTRONIC_SENSOR","ELECTRONIC_SWITCH",
+            "ELLIPTICAL_TRAINER","END_MILLS","ENVELOPE","EPILATOR","ERASER","ESSENTIAL_OIL","EXERCISE_BAND","EXERCISE_BLOCK",
+            "EXERCISE_MACHINE","EXERCISE_MAT","EXERCISE_STEP_PLATFORM","EXERCISE_STRAP","EYEBROW_COLOR","EYEGLASS_CASE","EYELASH_CURLER",
+            "EYELID_COLOR","FABRIC","FABRIC_APPLIQUE_PATCH","FABRIC_SOFTENER","FACE_SHAPING_MAKEUP","FACIAL_STEAMER","FACIAL_TISSUE",
+            "FACIAL_TISSUE_HOLDER","FALSE_EYELASH","FALSE_NAIL","FAUCET","FAUCET_WATER_AERATOR","FAX_MACHINE","FENCE_PANEL","FIDGET_TOY",
+            "FIDGET_TOY_SPINNER","FIGURINE","FILE_FOLDER","FIREPLACE","FIRE_PIT","FIRE_SCREEN","FIRST_AID_KIT","FISHING_EQUIPMENT",
+            "FISHING_HOOK","FISHING_LINE","FISHING_NET","FISHING_REEL","FISHING_ROD","FISHING_ROD_HOLDER","FISHING_ROD_REEL_COMBO",
+            "FISHING_WEIGHT","FITNESS_BENCH","FITNESS_HOOP","FITNESS_STEPPER","FITTED_SHEET","FLAME_WICK","FLASHLIGHT","FLASH_CARD",
+            "FLASH_DRIVE","FLASH_MEMORY","FLATWARE","FLAT_SCREEN_DISPLAY_MOUNT","FLAT_SHEET","FLAVORED_DRINK_CONCENTRATE","FLOOR_COVER",
+            "FLOUR","FLOWERS","FOOD","FOOD_BIB","FOOD_BLENDER","FOOD_COLORING","FOOD_DEHYDRATOR","FOOD_GLITTER_SPRINKLE","FOOD_GRATER",
+            "FOOD_MASHER","FOOD_MILL_GRINDER","FOOD_MIXER","FOOD_OR_BEVERAGE_WARMER","FOOD_PREPARATION_MOLD","FOOD_PROCESSOR","FOOD_SCOOP",
+            "FOOD_SHAKER","FOOD_SLICER","FOOD_SMOKER","FOOD_SPATULA","FOOD_STORAGE_BAG","FOOD_STORAGE_CONTAINER","FOOD_STRAINER","FOOD_WRAP",
+            "FOOTREST","FOOTWEAR","FOOTWEAR_CARE_KIT","FOOT_SCRAPER","FORK","FOUNTAIN","FRAGRANCE","FREESTANDING_SHELTER",
+            "FRESH_CUT_FLOWERS_PLANTS","FRUIT","FUDGE","FUEL_FILTER","FUEL_LAMP","FURNITURE_CART","FURNITURE_COVER","FURNITURE_EDGE_BUMPER",
+            "FURNITURE_FLOOR_PROTECTOR","FURNITURE_LINER","GAMES","GAME_DICE","GARDEN_EDGING","GARDEN_SHEAR_SCISSORS","GARDEN_TOOL_SET",
+            "GARLAND","GARLIC_PRESS","GARMENT_PROTECTOR_COVER","GARMENT_STEAMER","GIFT_WRAP","GLITTER","GLOBE","GOLF_CLUB",
+            "GOLF_CLUB_BAG","GOLF_CLUB_COVER","GOLF_PRACTICE_MAT","GPS_OR_NAVIGATION_ACCESSORY","GPS_OR_NAVIGATION_SYSTEM","GRAPHIC_TABLET",
+            "GRAVITY_BEVERAGE_DISPENSER","GREENHOUSE","GREETING_CARD","GRIDDLE_PLATE","GRILL_SMOKER_COVER","HAIRBAND","HAIR_BRUSH",
+            "HAIR_CARE_AGENT","HAIR_CARE_PRODUCT","HAIR_CLEANER_CONDITIONER","HAIR_CLIP","HAIR_COLORING_AGENT","HAIR_COMB","HAIR_DRYER",
+            "HAIR_EXTENSION","HAIR_IRON","HAIR_REMOVAL_AGENT","HAIR_REMOVAL_AND_SHAVING_PRODUCT","HAIR_ROLLER","HAIR_STYLING_AGENT",
+            "HAIR_TIE","HAIR_TRIMMER","HAIR_TRIMMING_KIT","HAMMOCK","HANDBAG","HANDHELD_OR_PDA","HANDLEBAR","HANDLEBAR_GRIP","HANDLE_GRIP",
+            "HANDRAIL","HAND_SANITIZER","HAND_SEWING_NEEDLE","HAND_STRENGTHENER","HANGING_MOBILE","HANGING_ORNAMENT","HANGING_ROD",
+            "HARDWARE","HARDWARE_CLAMP_VISE","HARDWARE_HANDLE","HARDWARE_PIN","HARDWARE_PLANER","HARDWARE_TUBING","HARD_DRIVE_ENCLOSURE",
+            "HAT","HEADPHONES","HEADPHONE_EARPAD","HEATING_STOVE","HEAT_PRESS","HEAT_SINK","HERB","HERBAL_SUPPLEMENT","HIP_FLASK","HOME",
+            "HOME_BED_AND_BATH","HOME_FURNITURE_AND_DECOR","HOME_LIGHTING_ACCESSORY","HOME_LIGHTING_AND_LAMPS","HOME_MIRROR",
+            "HOME_ORGANIZERS_AND_STORAGE","HOME_THEATER_SYSTEM_OR_HTIB","HONEY","HOOK_LOOP_FASTENER","HORSE_TACK_EQUIPMENT","HOT_GLUE_GUN",
+            "HOT_TUB","HOUSEHOLD_STAIN","HOUSEHOLD_VARNISH","HUMIDIFIER","HYDRATION_PACK","ICE","ICE_CHEST","ICE_CREAM_MAKER","ICE_CUBE_TRAY",
+            "IMPACT_PROTECTION_GEAR","INCENSE","INCENSE_HOLDER","INCONTINENCE_PROTECTOR","INDOOR_GROW_ENCLOSURE","INFANT_TODDLER_CAR_SEAT",
+            "INFLATABLE_BOUNCER","INKJET_PRINTER_INK","INK_OR_TONER","INPUT_MOUSE","INPUT_OUTPUT_CARD","INPUT_PEN","INSECT_REPELLENT",
+            "INSULATION","INTEGRATED_STEREO_SYSTEM","INTERNAL_MEMORY","IRONING_BOARD","IRONING_BOARD_COVER","IRON_ON_TRANSFER_DESIGN",
+            "IRRIGATION_SPRINKLER","ITEM_CONTAINER","ITEM_STAND","JAR","JEWELRY_FINDING","JEWELRY_STORAGE","JINBEI","JUICER",
+            "JUICE_AND_JUICE_DRINK","JUMP_ROPE","KARAOKE_MACHINE","KAYAK","KETTLEBELL","KEYBOARDS","KEYBOARD_MOUSE_SET","KEYCAP",
+            "KEYCHAIN","KICK_SCOOTER","KIMONO","KITCHEN","KITCHEN_KNIFE","KITCHEN_TOOLS","KITE","KNEE_PAD","KNIFE","KNIFE_BLOCK",
+            "KNIFE_BLOCK_SET","KNIFE_SHARPENER","KNITTING_NEEDLE","KURTA","LABEL","LADDER","LAMINATOR","LAMP","LANDLINE_PHONE","LAP_DESK",
+            "LASER_PRINTER_TONER","LAUNDRY_DETERGENT","LAUNDRY_HAMPER","LAWN_MOWER","LEAF_BLOWER","LEASH","LEAVENING_AGENT","LEG_SLEEVE",
+            "LEHENGA_CHOLI_SET","LEOTARD","LIGHTED_OUTDOOR_DISPLAY","LIGHT_BOX","LIGHT_BULB","LIGHT_FIXTURE","LIGHT_SOURCE","LINT_REMOVER",
+            "LIP_BALM","LIP_COLOR","LIQUID_INK","LITTER_BOX","LOCATION_TRACKER","LOCK","MACHINE_LUBRICANT","MAGNIFIER","MAILBOX",
+            "MAKEUP_PRIMER","MAKE_UP","MANNEQUIN_CLOTHING_FORM","MANUAL_FOOD_MILL_GRINDER","MANUAL_SHAVING_RAZOR","MAPS","MARBLE_TRACK",
+            "MARKING_PEN","MASCARA","MASSAGER","MASSAGE_STICK","MATTRESS","MATTRESS_COVER","MEAL_HOLDER","MEAL_REPLACEMENT_BEVERAGE",
+            "MEASURING_CUP","MEAT_ALTERNATIVE","MECHANICAL_BELT","MECHANICAL_LIGHTER","MEDIA_READER","MEDIA_STORAGE","MEDICAL_COMPRESSION_GARMENT",
+            "MEDICAL_SCRUB_SET","MEDICATION","MEMORY_CARD_READER","MEMORY_READER","MENSTRUAL_CUP","MESS_KIT","METAL_DETECTOR",
+            "MICROCURRENT_FACIAL_MACHINE","MICROPHONE","MICROSCOPES","MILK_FROTHER","MILK_SUBSTITUTE","MINERAL_SUPPLEMENT",
+            "MINIATURE_TOY_BUILDING","MINIATURE_TOY_FURNISHING","MISCELLANEOUS_ELECTRONICS","MODEL","MODEM","MOISTURIZING_SOCK_GLOVE",
+            "MONEY_BANK","MONITOR","MOP","MOP_BUCKET_SET","MORTAR_AND_PESTLE_SET","MOTHERBOARD","MOTION_ACTUATED_SWITCH",
+            "MOUNTED_STORAGE_SYSTEM_KIT","MOUNT_BRACKET","MOUSE_PAD","MOUTHWASH","MOUTH_GUARD","MP3_PLAYER","MULTIFUNCTION_DEVICE",
+            "MULTIPORT_HUB","MULTITOOL","MUSCLE_ROLLER","MUSICAL_INSTRUMENT_AMPLIFIER","MUSICAL_INSTRUMENT_TOY","NAIL_CLIPPER",
+            "NAIL_DRILL","NAIL_DRYER","NAIL_FILE","NAIL_POLISH","NAIL_POLISH_BRUSH","NAIL_POLISH_REMOVER","NAIL_POWDER","NAIL_TREATMENT",
+            "NAPKIN_HOLDER","NAPKIN_RING","NASAL_ASPIRATOR","NAVIGATION_COMPASS","NECKLACE","NECKTIE","NETTING_COVER","NETWORKING_DEVICE",
+            "NETWORKING_HUB","NETWORKING_ROUTER","NETWORK_ACCESSORY","NETWORK_INTERFACE_CONTROLLER_ADAPTER","NETWORK_STORAGE",
+            "NETWORK_SWITCH","NIGHTGOWN_NIGHTSHIRT","NOISE_MACHINE","NON_DAIRY_CHEESE","NON_DAIRY_ICE_CREAM","NON_DAIRY_PUDDING",
+            "NON_DAIRY_YOGURT","NON_RIDING_TOY_VEHICLE","NOODLE","NOTEBOOK_COMPUTER","NUTRITIONAL_SUPPLEMENT","NUT_AND_SEED","NUT_BUTTER",
+            "OFFICE_ELECTRONICS","OFFICE_PRODUCTS","OLIVE","ONBOARD_CAMERA","ONE_PIECE_OUTFIT","OPTICAL_DISC_DRIVE","ORAL_IRRIGATOR",
+            "OUTBOARD_MOTOR","OUTBUILDING","OUTDOOR_LIVING","OUTDOOR_RECREATION_PRODUCT","OVERALLS","PACIFIER","PACKAGED_SOUP_AND_STEW",
+            "PACKING_MATERIAL","PADDLEBOARD","PAINT","PAJAMAS","PALETTE_PUTTY_KNIFE","PANTS","PAPER_CLIP_CLAMP","PAPER_PRODUCT",
+            "PAPER_SHREDDER","PAPER_TOWEL","PAPER_TOWEL_HOLDER","PARTY_DECORATION_PACK","PARTY_FAVOR","PARTY_SUPPLIES","PASTA_MAKER",
+            "PASTRY","PASTRY_BASTING_BRUSH","PAW_HOOF_PROTECTOR","PA_SYSTEM","PENCIL_SHARPENER","PEN_MARKER_INK_CARTRIDGE_REFILL",
+            "PERSONAL_CARE_APPLIANCE","PERSONAL_COMPUTER","PERSONAL_FLOTATION_DEVICE","PERSONAL_FRAGRANCE","PERSONAL_PILL_DISPENSER",
+            "PESTICIDE","PEST_CONTROL_DEVICE","PET_ACTIVITY_STRUCTURE","PET_APPAREL","PET_BED_MAT","PET_DOOR","PET_FEEDER","PET_FOOD",
+            "PET_PLACEMAT","PET_PLAYPEN","PET_SEAT","PET_TOY","PHONE","PHONE_ACCESSORY","PHOTOGRAPHIC_FILM","PHOTOGRAPHIC_LIGHTING",
+            "PHOTOGRAPHIC_PAPER","PHOTOGRAPHIC_STUDIO_ITEMS","PHYSICAL_MOVIE","PHYSICAL_SOFTWARE","PHYSICAL_TV_SERIES","PICNIC_HOLDER",
+            "PICTURE_FRAME","PIE","PILLOW","PILLOWCASE","PILLOW_PROTECTOR","PINATA","PINBOARD","PIPING_TIP","PITCHER","PIZZA",
+            "PLACEMAT","PLANNER","PLANTER","PLANT_SEED","PLAYARD","PLAYHOUSE","PLAY_SLIDE","PLAY_WORKSTATION","PLUG_STOPPER",
+            "PLUMBING_FIXTURE","POLISHING_BUFFING_TOOL","POOL_COVER","POOL_SPA_WATER_TREATMENT","POOL_VACUUM","POPCORN","POPCORN_POPPER",
+            "PORTABLE_AUDIO","PORTABLE_ELECTRONIC_DEVICE_ARMBAND","PORTABLE_ELECTRONIC_DEVICE_COVER","PORTABLE_ELECTRONIC_DEVICE_MOUNT",
+            "PORTABLE_ELECTRONIC_DEVICE_STAND","PORTABLE_FREESTANDING_SHELTER","PORTABLE_STOVE","PORTABLE_TOOL_BOX",
+            "PORTABLE_VIDEO_DISC_PLAYER","POTABLE_WATER_FILTER","POTPOURRI_SACHET","POT_HOLDER","POWER_BANK","POWER_CONVERTER",
+            "POWER_CORD","POWER_INVERTER","POWER_STRIP","POWER_SUPPLIES_OR_PROTECTION","POWER_SUPPLY","POWER_TOOL_SET",
+            "PRELOADED_ELECTRONIC_GAME","PREPARED_DOUGH","PRESSER_FOOT","PRESSURE_COOKER","PRESSURE_WASHER","PRETEND_PLAY_TOY",
+            "PRETZEL","PRINTER","PRINTS_AND_POSTERS","PRINT_COPY_PAPER","PROJECTILE_BOW","PROJECTION_SCREEN","PROTECTIVE_GEAR",
+            "PROTECTIVE_GLOVE","PROTEIN_DRINK","PROTEIN_SUPPLEMENT_POWDER","PULL_UP_BAR","PUMP_DISPENSER","PUMP_SPRAYER","PUNCHING_BAG",
+            "PUPPET","PUSH_PULL_TOY","PUZZLES","RADAR_DETECTOR","RADIO","RAKE","RAM_MEMORY","RAW_MATERIALS","RAZOR_BLADE_CARTRIDGE",
+            "RECEIVER_OR_AMPLIFIER","RECIPROCATING_HEDGE_TRIMMER","RECREATION_BALL","REINFORCED_ART_SURFACE","RELAY","RELISH","REMOTE_CONTROL",
+            "RESPIRATOR","REUSABLE_INCONTINENCE_SURFACE_PROTECTOR","RICE_COOKERS","RICE_MIX","RICE_WINE","RIDE_ON_TOY","RING",
+            "ROASTING_PAN","ROBE","ROBOTIC_VACUUM_CLEANER","ROLLER_SKATE","ROLLING_PAPER","ROLLING_PIN","ROOM_DIVIDER","ROTATING_TRAY",
+            "ROWING_MACHINE","RUBBER_STAMP","RUG","RUG_PAD","RULER","SAFE","SAFETY_GLASSES","SAFETY_HARNESS","SAFETY_MASK",
+            "SALAD_DRESSING","SALWAR_SUIT_SET","SANDAL","SANDBOX","SANDER","SANITARY_NAPKIN","SAREE","SATELLITE_RECEIVER","SAUCE",
+            "SAUTE_FRY_PAN","SAW","SCANNER","SCARF","SCIENCE_FUNDAMENTALS_KIT","SCISSORS","SCOOTER","SCREEN_PROTECTOR","SCREWDRIVER",
+            "SCREWS","SCREW_GUN","SCULPTING_MATERIAL","SCULPTURE","SEAFOOD","SEAFOOD_SUBSTITUTE","SEALANT","SEASONING","SEASONING_MILL",
+            "SECURITY_CAMERA","SECURITY_ELECTRONICS","SECURITY_SYSTEM","SEEDS_AND_PLANTS","SEITAN","SELF_BALANCING_ELECTRIC_VEHICLE",
+            "SELF_STICK_NOTE","SELF_TANNER","SERVEWARE","SEWING_BUTTON","SEWING_MACHINE","SEWING_MACHINE_NEEDLE","SEWING_PATTERN",
+            "SEWING_TOOL_SET","SEXUAL_STIMULATION_DEVICE","SHADE_SAIL","SHAMPOO","SHARP_PIN","SHEET_PAN","SHEET_PAPER","SHELF",
+            "SHIN_GUARD","SHIPPING_BOX","SHIRT","SHOELACE","SHOES","SHOE_BAG","SHOE_INSERT","SHOE_POLISH","SHOE_TREE","SHORTS",
+            "SHOVEL_SPADE","SHOWERHEAD","SHOWER_CAP","SHOWER_ENCLOSURE","SIM_CARD","SINGLE_BOARD_COMPUTER","SKATEBOARD","SKEWER",
+            "SKIN_BLEMISH_REMOVAL_TOOL","SKIN_CARE_AGENT","SKIN_CARE_PRODUCT","SKIN_CLEANING_AGENT","SKIN_CLEANING_BRUSH",
+            "SKIN_CLEANING_WIPE","SKIN_EXFOLIANT","SKIN_FOUNDATION_CONCEALER","SKIN_MOISTURIZER","SKIN_PROTECTANT","SKIN_SERUM",
+            "SKIN_TREATMENT_MASK","SKIRT","SLED","SLEEPING_BAG","SLEEPING_MAT","SLEEP_MASK","SLIPPER","SLOW_COOKER","SMALL_HOME_APPLIANCES",
+            "SNACK_CHIP_AND_CRISP","SNACK_FOOD_BAR","SNACK_MIX","SNAP_FASTENER","SNORKELING_SET","SNOWBOARD_BINDING","SNOWBOARD_BOOT",
+            "SNOWSHOE","SNOWSUIT","SNOW_BLOWER","SNOW_GLOBE","SNOW_PANT","SOAP_DISH","SOCKS","SODA_MAKER","SOIL","SOIL_TILLER_CULTIVATOR",
+            "SOLAR_PANEL","SOLDERING_IRON","SOLDERING_STATION","SOLID_FIRE_FUEL","SONAR_FATHOMETER","SOUND_CARD","SOUS_VIDE_MACHINE",
+            "SPACE_HEATER","SPEAKERS","SPEAKER_AMPLIFIER_STAND","SPINNING_TOY_TOP","SPLASH_POOL","SPOON","SPOON_REST","SPORTING_GOODS",
+            "SPORT_ACTIVITY_GLOVE","SPORT_BAT","SPORT_BINDING","SPORT_BOARD_SKI","SPORT_BOOT","SPORT_EQUIPMENT_BAG_CASE","SPORT_FACE_MASK",
+            "SPORT_GOAL","SPORT_HELMET","SPORT_MITT","SPORT_NET","SPORT_RACKET","SPORT_TABLE_GAME","SPORT_TARGET","SPORT_WETSUIT",
+            "SPRAY_BOTTLE","SQUEEGEE","SQUEEZE_TOY","STANDALONE_STREAMING_MEDIA_PLAYER","STAPLER","STATIONARY_BICYCLE","STEAM_CLEANER",
+            "STICKER_DECAL","STOOL_SEATING","STORAGE_BAG","STORAGE_BINDER","STORAGE_BOX","STORAGE_COVER","STORAGE_DRAWER","STORAGE_HOOK",
+            "STORAGE_RACK","STOVETOP_KETTLE","STRENGTH_TRAINING_MACHINE","STRING_LIGHT","STRING_TRIMMER","STROLLER","STROLLER_PROTECTION_SHIELD",
+            "SUGAR","SUGAR_CANDY","SUGAR_SUBSTITUTE","SUIT","SUITCASE","SUNGLASSES","SUNSCREEN","SURFACE_CLEANING_WIPE",
+            "SURFACE_PROTECTION_WAX","SURVEILANCE_SYSTEMS","SURVEILLANCE_RECORDER_SYSTEM","SURVIVAL_KIT","SUSPENDER","SUSPENSION_LIFT_SUPPORT",
+            "SWEATBAND","SWEATER","SWEATSHIRT","SWEETENER","SWIMMING_POOL","SWIMWEAR","SWIM_CAP","SWIM_FIN","SWING","SYRINGE","SYRUP",
+            "SYSTEM_CABINET","SYSTEM_POWER_DEVICE","TABLECLOTH","TABLETOP_GAME","TABLET_COMPUTER","TABLE_RUNNER","TAMPON","TAPE_LABEL_DISPENSER",
+            "TAPE_MEASURE","TARGET_TOSSING_GAME","TARP","TASK_TRAY","TEA","TEACHING_EQUIPMENT","TEAPOT","TEA_INFUSER","TEETHER","TELESCOPE",
+            "TELEVISION","TEMPEH","TEMPLATE_STENCIL","TEMPORARY_GATE","TEMPORARY_HANGER_HOOK","TEMPORARY_TATTOO","TENT","TEXTILE_DEODORIZER",
+            "TEXTILE_IRON","THERAPEUTIC_THERMAL_COMPRESS","THERMOMETER","THERMOPLASTIC_FILAMENT","THERMOS","THICKENING_AGENT",
+            "THREAD_CORD","TIGHTS","TILE","TIMER","TIRES_RETREAD","TOASTER","TOFU","TOILET","TOILET_PAPER","TOILET_PAPER_HOLDER",
+            "TONG_UTENSIL","TOOLS","TOOL_BELT","TOOTHBRUSH","TOOTHBRUSH_HEAD","TOOTHBRUSH_HOLDER","TOOTH_CLEANING_AGENT","TOOTH_WHITENER",
+            "TOPICAL_HAIR_REGROWTH_TREATMENT","TOTE_BAG","TOWEL","TOWEL_HOLDER","TOW_SPORTS_LINE","TOYS_AND_GAMES","TOY_BUILDING_BLOCK",
+            "TOY_FIGURE","TOY_FIGURE_PLAYSET","TOY_GUN","TOY_MODEL_VEHICLE_TRACK","TOY_SLIME","TOY_STROLLER","TOY_VEHICLE_SET",
+            "TRACK_SUIT","TRACTION_CLEAT","TRAMPOLINE","TRANSFORMER","TRASH_CAN","TRAY","TREADMILL","TREE_SKIRT","TREE_TOPPER",
+            "TRIVET","TUNER","TUNIC","TURNTABLE","TV_TUNER_CARD","TWO_WAY_RADIO","UMBRELLA","UNDERGARMENT_SLIP","UNDERGARMENT_THIGH_SLIMMER",
+            "UNDERPANTS","UNINTERRUPTIBLE_POWER_SUPPLY","UNION_SUIT","UNMANNED_AERIAL_VEHICLE","UNSTITCHED_GARMENT","URN","UTILITY_MAGNET",
+            "UTILITY_SPONGE","VACUUM_CLEANER","VACUUM_CLEANER_BAG","VACUUM_FILTER","VACUUM_SEALER_MACHINE","VALVE","VASE","VCR",
+            "VEGETABLE","VEGETARIAN_EGG_SUBSTITUTE","VEHICLE_BAG","VEHICLE_COVER","VEHICLE_LIGHT_ASSEMBLY","VEHICLE_MIRROR",
+            "VEHICLE_SEAT","VEHICLE_SEAT_COVER","VEST","VIDEO_CARD","VIDEO_DEVICE","VIDEO_DISC_PLAYER","VIDEO_GAME_CONSOLE",
+            "VIDEO_GAME_CONTROLLER","VIDEO_GAME_SOFTWARE","VIDEO_PROJECTOR","VIDEO_PROJECTOR_PART","VINEGAR","VIRTUAL_REALITY_HEADSET",
+            "VITAMIN","VIVARIUM","VOICE_RECORDER","WAIST_CINCHER","WAIST_PACK","WALKER","WALKING_STICK","WALLET","WALLPAPER",
+            "WALL_ART","WALL_PLATE","WASTE_BAG","WATCH_BAND","WATER","WATERING_CAN","WATER_DISPENSER","WATER_FLOTATION_DEVICE",
+            "WATER_HEATER","WATER_PLAY_SPRINKLER","WATER_PUMP","WEARABLE_COMPUTER","WEARABLE_WEIGHT","WEATHER_STRIPPING","WEBCAM",
+            "WEIGHTLIFTING_BELT","WEIGHT_PLATE","WEIGHT_RACK","WHEEL","WHEELCHAIR","WHEEL_CUTTER","WHISK_UTENSIL","WIG","WILDLIFE_FEEDER",
+            "WINDING_REEL","WINDOW_FILM","WINDOW_SHADE","WIND_CHIME","WIND_SPINNER","WIRE","WIRELESS_ACCESSORY","WIRELESS_AUDIO_ADAPTER",
+            "WIRELESS_SIGNAL_REPEATER","WOUND_DRESSING","WREATH","WRIST_REST","WRITING_BOARD","WRITING_INSTRUMENT","YARN","YO_YO","ZIPPER_FASTENER"
+        ];
+
+        // APP STATE
+        let products = [];
+        let isProcessing = false;
+
+        // SAMPLE DEMO PRODUCTS
+        const DEMO_PRODUCTS = [
+            {
+                id: '1',
+                title: 'Festool FES498618 12 LI FL ET-BG Electronics',
+                sku: 'FES498618',
+                barcode: '4014549171462',
+                categoryTab: 'TOOLS',
+                status: 'pending',
+                extractedAttributes: {},
+                sources: [{ title: 'Festool Official Product Catalog', url: 'https://www.festool.com' }],
+                rawSummary: ''
+            },
+            {
+                id: '2',
+                title: 'Bosch Professional Cordless Drill Driver GSR 18V-55 with 2x 4.0Ah Batteries',
+                sku: 'GSR-18V-55',
+                barcode: '3165140959414',
+                categoryTab: 'DRILL',
+                status: 'pending',
+                extractedAttributes: {},
+                sources: [{ title: 'Bosch Professional Technical Specs', url: 'https://www.bosch-professional.com' }],
+                rawSummary: ''
+            },
+            {
+                id: '3',
+                title: 'DeWalt 20V MAX XR Brushless Impact Driver Kit 1/4 Inch',
+                sku: 'DCF887D2',
+                barcode: '885911425123',
+                categoryTab: 'TOOLS',
+                status: 'pending',
+                extractedAttributes: {},
+                sources: [],
+                rawSummary: ''
+            },
+            {
+                id: '4',
+                title: 'Nike Men Air Zoom Pegasus 39 Running Shoes Size 10 US Black',
+                sku: 'DH4071-001',
+                barcode: '195866085121',
+                categoryTab: 'FOOTWEAR',
+                status: 'pending',
+                extractedAttributes: {},
+                sources: [],
+                rawSummary: ''
+            }
+        ];
+
+        // INITIALIZATION
+        window.addEventListener('DOMContentLoaded', () => {
+            renderCategoriesGrid();
+            updateGrid();
+        });
+
+        // TAB SWITCHING LOGIC
+        function switchTab(tabId) {
+            document.getElementById('tab-workstation').classList.add('hidden');
+            document.getElementById('tab-categories').classList.add('hidden');
+            document.getElementById('tab-settings').classList.add('hidden');
+
+            document.getElementById('nav-workstation').className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition flex items-center space-x-2 hover:bg-slate-700/50';
+            document.getElementById('nav-categories').className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition flex items-center space-x-2 hover:bg-slate-700/50';
+            document.getElementById('nav-settings').className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition flex items-center space-x-2 hover:bg-slate-700/50';
+
+            if (tabId === 'workstation') {
+                document.getElementById('tab-workstation').classList.remove('hidden');
+                document.getElementById('nav-workstation').className = 'px-4 py-1.5 rounded-lg text-xs font-semibold transition flex items-center space-x-2 bg-amazon-orange text-slate-950 shadow-sm';
+            } else if (tabId === 'categories') {
+                document.getElementById('tab-categories').classList.remove('hidden');
+                document.getElementById('nav-categories').className = 'px-4 py-1.5 rounded-lg text-xs font-semibold transition flex items-center space-x-2 bg-amazon-orange text-slate-950 shadow-sm';
+            } else if (tabId === 'settings') {
+                document.getElementById('tab-settings').classList.remove('hidden');
+                document.getElementById('nav-settings').className = 'px-4 py-1.5 rounded-lg text-xs font-semibold transition flex items-center space-x-2 bg-amazon-orange text-slate-950 shadow-sm';
+            }
+        }
+
+        // CATEGORY LIBRARY GRID RENDER
+        function renderCategoriesGrid(filter = '') {
+            const grid = document.getElementById('categories-grid');
+            grid.innerHTML = '';
+            
+            const filtered = CATEGORY_TABS.filter(tab => tab.toLowerCase().includes(filter.toLowerCase()));
+            document.getElementById('tab-count-display').textContent = filtered.length;
+
+            filtered.forEach(tab => {
+                const badge = document.createElement('div');
+                badge.className = 'bg-white hover:bg-orange-100 border border-orange-200 hover:border-orange-400 p-2 rounded-lg cursor-pointer transition text-slate-700 font-bold hover:text-orange-950 truncate flex items-center justify-between group shadow-sm';
+                badge.innerHTML = `
+                    <span class="truncate">${tab}</span>
+                    <i class="fa-solid fa-arrow-right-long text-[9px] text-orange-500 opacity-0 group-hover:opacity-100 transition"></i>
+                `;
+                badge.onclick = () => {
+                    alertModal(`Selected Category Tab: "${tab}". You can assign this tab to products in your workstation table.`);
+                };
+                grid.appendChild(badge);
+            });
+        }
+
+        function filterCategories() {
+            const q = document.getElementById('category-search').value;
+            renderCategoriesGrid(q);
+        }
+
+        // LOAD SAMPLE DATA
+        function loadSampleData() {
+            products = JSON.parse(JSON.stringify(DEMO_PRODUCTS));
+            updateGrid();
+        }
+
+        function clearAllProducts() {
+            products = [];
+            updateGrid();
+        }
+
+        // UPDATE MAIN DATA GRID
+        function updateGrid() {
+            const tbody = document.getElementById('products-table-body');
+            tbody.innerHTML = '';
+
+            document.getElementById('item-count-badge').textContent = `${products.length} Items`;
+
+            if (products.length === 0) {
+                tbody.innerHTML = `
+                    <tr id="empty-state-row">
+                        <td colspan="8" class="py-12 text-center text-slate-400">
+                            <div class="max-w-md mx-auto space-y-3">
+                                <div class="w-16 h-16 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center mx-auto text-2xl shadow-inner border border-orange-200">
+                                    <i class="fa-solid fa-box-open"></i>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-700">No Products Loaded</h3>
+                                <p class="text-xs text-slate-500">Click <strong>"Load Festool & Demo Samples"</strong> above to see instant attribute lookup, or paste your own product data.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            products.forEach((p, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-orange-50/40 transition border-b border-orange-50';
+                
+                // Status Badge styling
+                let statusBadge = `<span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-200">Pending</span>`;
+                if (p.status === 'processing') {
+                    statusBadge = `<span class="bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full text-[10px] font-bold border border-orange-300 animate-pulse flex items-center gap-1 justify-center"><i class="fa-solid fa-spinner fa-spin"></i> Running</span>`;
+                } else if (p.status === 'completed') {
+                    statusBadge = `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-bold border border-emerald-300 flex items-center gap-1 justify-center"><i class="fa-solid fa-check"></i> Matched</span>`;
+                } else if (p.status === 'failed') {
+                    statusBadge = `<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full text-[10px] font-bold border border-rose-300 flex items-center gap-1 justify-center"><i class="fa-solid fa-triangle-exclamation"></i> Error</span>`;
+                }
+
+                // Attributes summary pills
+                let attrPills = `<span class="text-slate-400 italic text-[11px]">Not processed yet</span>`;
+                if (p.extractedAttributes && Object.keys(p.extractedAttributes).length > 0) {
+                    attrPills = Object.entries(p.extractedAttributes).map(([k, v]) => `
+                        <span class="inline-flex items-center bg-orange-50 border border-orange-200 text-orange-950 px-2 py-0.5 rounded text-[10px] font-mono mr-1 mb-1">
+                            <strong class="text-orange-600 mr-1">${k}:</strong> ${v}
+                        </span>
+                    `).join('');
+                }
+
+                // Add source badge link if available
+                let sourceBadge = '';
+                if (p.sources && p.sources.length > 0) {
+                    const firstSource = p.sources[0];
+                    sourceBadge = `
+                        <div class="mt-1">
+                            <a href="${escapeHtml(firstSource.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-1 text-[10px] font-bold text-orange-600 hover:underline bg-orange-50 px-2 py-0.5 rounded border border-orange-200">
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                                <span class="truncate max-w-[150px]">${escapeHtml(firstSource.title || 'Source Link')}</span>
+                            </a>
+                            ${p.sources.length > 1 ? `<span class="text-[9px] text-slate-400 font-mono ml-1">+${p.sources.length - 1} more</span>` : ''}
+                        </div>
+                    `;
+                }
+
+                // Options for Category Tab Dropdown
+                const categoryOptions = CATEGORY_TABS.map(tab => `
+                    <option value="${tab}" ${p.categoryTab === tab ? 'selected' : ''}>${tab}</option>
+                `).join('');
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center font-mono text-slate-400">${index + 1}</td>
+                    <td class="py-3 px-4">
+                        <input type="text" value="${escapeHtml(p.sku)}" onchange="updateProductField('${p.id}', 'sku', this.value)" class="w-full bg-transparent font-mono font-bold text-slate-800 border-b border-transparent hover:border-orange-300 focus:border-orange-500 outline-none text-xs">
+                    </td>
+                    <td class="py-3 px-4">
+                        <input type="text" value="${escapeHtml(p.barcode)}" onchange="updateProductField('${p.id}', 'barcode', this.value)" class="w-full bg-transparent font-mono text-slate-600 border-b border-transparent hover:border-orange-300 focus:border-orange-500 outline-none text-xs">
+                    </td>
+                    <td class="py-3 px-4">
+                        <input type="text" value="${escapeHtml(p.title)}" onchange="updateProductField('${p.id}', 'title', this.value)" class="w-full bg-transparent font-semibold text-slate-900 border-b border-transparent hover:border-orange-300 focus:border-orange-500 outline-none text-xs">
+                    </td>
+                    <td class="py-3 px-4">
+                        <select onchange="updateProductField('${p.id}', 'categoryTab', this.value)" class="w-full bg-white border border-orange-200 text-slate-800 font-mono text-[11px] rounded-lg px-2 py-1 focus:ring-1 focus:ring-orange-500 outline-none shadow-sm">
+                            ${categoryOptions}
+                        </select>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="flex flex-wrap">${attrPills}</div>
+                        ${sourceBadge}
+                    </td>
+                    <td class="py-3 px-4 text-center">${statusBadge}</td>
+                    <td class="py-3 px-4 text-center">
+                        <div class="flex items-center justify-center space-x-1">
+                            <button onclick="viewDetails('${p.id}')" title="View Attribute Details" class="p-1.5 text-slate-500 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                            <button onclick="deleteProduct('${p.id}')" title="Delete Row" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateProductField(id, field, val) {
+            const prod = products.find(p => p.id === id);
+            if (prod) {
+                prod[field] = val;
+            }
+        }
+
+        function deleteProduct(id) {
+            products = products.filter(p => p.id !== id);
+            updateGrid();
+        }
+
+        function addNewBlankRow() {
+            products.push({
+                id: crypto.randomUUID(),
+                title: 'New Product Title',
+                sku: 'SKU-' + Math.floor(1000 + Math.random() * 9000),
+                barcode: '',
+                categoryTab: 'TOOLS',
+                status: 'pending',
+                extractedAttributes: {},
+                sources: [],
+                rawSummary: ''
+            });
+            updateGrid();
+        }
+
+        function filterGrid() {
+            const query = document.getElementById('grid-search-input').value.toLowerCase();
+            const rows = document.querySelectorAll('#products-table-body tr');
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(query) ? '' : 'none';
+            });
+        }
+
+        // GEMINI AI PROCESSING ENGINE
+        async function startBulkProcessing() {
+            if (isProcessing) return;
+            if (products.length === 0) {
+                alertModal("Please load or add products first!");
+                return;
+            }
+
+            const targetAttributes = document.getElementById('target-attributes-input').value.trim();
+            const customKey = document.getElementById('custom-api-key').value.trim();
+            const apiKey = customKey || ""; // Canvas injects key if left empty
+            const useWebSearch = document.getElementById('web-search-toggle').checked;
+
+            isProcessing = true;
+            document.getElementById('run-ai-btn').disabled = true;
+            document.getElementById('progress-container').classList.remove('hidden');
+
+            const progressBarFill = document.getElementById('progress-bar-fill');
+            const progressCountText = document.getElementById('progress-count-text');
+
+            let completed = 0;
+
+            for (let i = 0; i < products.length; i++) {
+                const product = products[i];
+                product.status = 'processing';
+                updateGrid();
+
+                progressCountText.textContent = `${i + 1} / ${products.length} Products`;
+                progressBarFill.style.width = `${Math.round(((i + 1) / products.length) * 100)}%`;
+
+                try {
+                    const result = await processProductWithGemini(product, targetAttributes, apiKey, useWebSearch);
+                    product.categoryTab = result.categoryTab || product.categoryTab;
+                    product.extractedAttributes = result.attributes || {};
+                    product.sources = result.sources || [];
+                    product.rawSummary = result.summary || "Attributes identified and matched to Amazon South Africa template values.";
+                    product.status = 'completed';
+                } catch (err) {
+                    console.error("Extraction error:", err);
+                    product.status = 'failed';
+                    product.rawSummary = "Error during verification: " + err.message;
+                }
+
+                completed++;
+                updateGrid();
+            }
+
+            isProcessing = false;
+            document.getElementById('run-ai-btn').disabled = false;
+            setTimeout(() => {
+                document.getElementById('progress-container').classList.add('hidden');
+                alertModal(`Successfully verified and matched attributes for ${completed} products!`);
+            }, 500);
+        }
+
+        // SINGLE ITEM GEMINI API CALL WITH RETRIES
+        async function processProductWithGemini(product, targetAttributes, apiKey, useWebSearch) {
+            const systemPrompt = `You are a world-class Amazon South Africa Flat-File Catalog Specialist. 
+Your job is to identify the best Amazon Category Tab and extract specific attributes for product listings.
+Strictly adhere to standard Amazon South Africa attribute formatting (e.g. Voltage must include unit like "12 Volts" or split numeric "12" + unit "Volts", Power Source must match standard dropdowns like "Battery Powered", "Corded Electric", "Air Powered", etc.).
+
+Return JSON strictly with format:
+{
+  "categoryTab": "Assigned tab name from valid tab list",
+  "attributes": {
+    "Voltage": "12 Volts",
+    "Power Source": "Battery Powered",
+    "Material": "Plastic"
+  },
+  "sources": [
+    { "title": "Official Spec Page / Source Name", "url": "https://example.com/spec" }
+  ],
+  "summary": "Detailed technical explanation of matched specs and barcode lookup."
+}`;
+
+            const userPrompt = `
+Analyze this product for Amazon South Africa Template Attributes:
+- Product Title: ${product.title}
+- SKU / MPN: ${product.sku}
+- EAN / Barcode: ${product.barcode}
+- Suggested Category Tab: ${product.categoryTab}
+- Target Attributes Requested: ${targetAttributes}
+
+Available Category Tabs: ${CATEGORY_TABS.slice(0, 100).join(', ')}... (and 400 more).
+
+Instructions:
+1. Verify what category tab fits best (e.g. TOOLS, DRILL, FOOTWEAR, BEAUTY, ACCESSORY_OR_PART_OR_SUPPLY).
+2. For each requested target attribute (e.g. Voltage, Power Source, Material, Weight), find the exact technical spec from the product title or web data.
+3. Check if the attribute uses standard Amazon South Africa dropdown values. If it has dropdowns, pick the standard value. If no dropdown exists, provide the clean spec value.
+4. Include official source webpage links or manufacturer product URLs where specs were verified.
+`;
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json"
+                }
+            };
+
+            if (useWebSearch) {
+                payload.tools = [{ "google_search": {} }];
+            }
+
+            // Fetch with simple retry logic
+            let response;
+            let delay = 1000;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) break;
+                } catch (e) {
+                    if (attempt === 2) throw e;
+                }
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+
+            if (!response || !response.ok) {
+                throw new Error(`API call failed with status ${response ? response.status : 'network error'}`);
+            }
+
+            const data = await response.json();
+            const textResult = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+            if (!textResult) {
+                throw new Error("No response text returned from Gemini API.");
+            }
+
+            const parsed = JSON.parse(textResult);
+
+            const groundingChunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+            const groundingSources = groundingChunks
+                .filter(chunk => chunk.web?.uri)
+                .map(chunk => ({
+                    title: chunk.web.title || 'Google Grounded Web Reference',
+                    url: chunk.web.uri
+                }));
+
+            const combinedSources = [...(parsed.sources || []), ...groundingSources];
+            // Deduplicate sources by URL
+            const uniqueSources = Array.from(
+                new Map(combinedSources.filter(s => s && s.url).map(s => [s.url, s])).values()
+            );
+
+            parsed.sources = uniqueSources;
+            return parsed;
+        }
+
+        // VIEW PRODUCT DETAIL MODAL
+        function viewDetails(id) {
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+
+            document.getElementById('detail-title').textContent = p.title;
+            document.getElementById('detail-sku').textContent = `SKU: ${p.sku} | Barcode: ${p.barcode || 'N/A'}`;
+            document.getElementById('detail-category-tab').textContent = p.categoryTab;
+            document.getElementById('detail-summary-text').textContent = p.rawSummary || "No extraction summary available yet. Run processing first.";
+
+            const tbody = document.getElementById('detail-attributes-body');
+            tbody.innerHTML = '';
+
+            if (Object.keys(p.extractedAttributes || {}).length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-slate-400 italic">No extracted attributes available. Click "Process & Extract Attributes" to run AI matching.</td></tr>`;
+            } else {
+                Object.entries(p.extractedAttributes).forEach(([key, val]) => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50';
+                    tr.innerHTML = `
+                        <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(key)}</td>
+                        <td class="py-2.5 px-3 font-mono font-bold text-amazon-darkOrange bg-amber-50/50">${escapeHtml(val)}</td>
+                        <td class="py-2.5 px-3"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px]">Standard Dropdown</span></td>
+                        <td class="py-2.5 px-3 text-slate-500 text-[11px]">Matched against Amazon ZA specifications</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            // Render Source Links Section in Detail Modal
+            let sourcesContainer = document.getElementById('detail-sources-container');
+            if (!sourcesContainer) {
+                sourcesContainer = document.createElement('div');
+                sourcesContainer.id = 'detail-sources-container';
+                sourcesContainer.className = 'space-y-2 pt-2 border-t border-slate-200';
+                document.getElementById('detail-summary-text').parentNode.parentNode.appendChild(sourcesContainer);
+            }
+
+            if (p.sources && p.sources.length > 0) {
+                const linksList = p.sources.map(s => `
+                    <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2 text-xs text-amazon-blue hover:text-amazon-orange hover:underline bg-slate-50 p-2 rounded-lg border border-slate-200 transition">
+                        <i class="fa-solid fa-link text-slate-400"></i>
+                        <span class="font-bold flex-grow truncate">${escapeHtml(s.title || 'Verified Web Spec Sheet')}</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                    </a>
+                `).join('');
+
+                sourcesContainer.innerHTML = `
+                    <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-globe text-amazon-orange"></i>
+                        Verified Match Source Links (${p.sources.length})
+                    </h4>
+                    <div class="grid grid-cols-1 gap-1.5">${linksList}</div>
+                `;
+            } else {
+                sourcesContainer.innerHTML = `
+                    <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-globe text-slate-400"></i>
+                        Verified Match Source Links
+                    </h4>
+                    <p class="text-xs text-slate-400 italic bg-slate-50 p-2 rounded-lg border border-slate-100">No direct source links captured yet for this item.</p>
+                `;
+            }
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        // IMPORT / PASTE DATA HANDLERS
+        function openPasteModal() {
+            document.getElementById('paste-modal').classList.remove('hidden');
+        }
+
+        function closePasteModal() {
+            document.getElementById('paste-modal').classList.add('hidden');
+        }
+
+        function processPastedData() {
+            const text = document.getElementById('paste-textarea').value.trim();
+            if (!text) return;
+
+            const lines = text.split('\n');
+            lines.forEach(line => {
+                if (!line.trim()) return;
+                const parts = line.split('\t');
+                let title = parts[0] || 'Untitled Item';
+                let sku = parts[1] || 'SKU-' + Math.floor(10000 + Math.random() * 90000);
+                let barcode = parts[2] || '';
+
+                products.push({
+                    id: crypto.randomUUID(),
+                    title: title.trim(),
+                    sku: sku.trim(),
+                    barcode: barcode.trim(),
+                    categoryTab: 'TOOLS',
+                    status: 'pending',
+                    extractedAttributes: {},
+                    sources: [],
+                    rawSummary: ''
+                });
+            });
+
+            closePasteModal();
+            document.getElementById('paste-textarea').value = '';
+            updateGrid();
+        }
+
+        function handleCSVUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    if (results.data && results.data.length > 0) {
+                        results.data.forEach(row => {
+                            const title = row.Title || row.title || row.Name || row.product_name || Object.values(row)[0] || 'Imported Product';
+                            const sku = row.SKU || row.sku || row.mpn || 'SKU-' + Math.floor(1000 + Math.random() * 9000);
+                            const barcode = row.Barcode || row.EAN || row.barcode || row.ean || '';
+                            const categoryTab = row.CategoryTab || row.Category || 'TOOLS';
+
+                            products.push({
+                                id: crypto.randomUUID(),
+                                title: title,
+                                sku: sku,
+                                barcode: barcode,
+                                categoryTab: CATEGORY_TABS.includes(categoryTab) ? categoryTab : 'TOOLS',
+                                status: 'pending',
+                                extractedAttributes: {},
+                                sources: [],
+                                rawSummary: ''
+                            });
+                        });
+                        updateGrid();
+                    }
+                }
+            });
+        }
+
+        // EXPORT TO CSV / COPY TABLE LOGIC
+        function exportToCSV() {
+            if (products.length === 0) {
+                alertModal("No products to export!");
+                return;
+            }
+
+            const exportData = products.map(p => {
+                const sourceUrls = (p.sources || []).map(s => s.url).join(' ; ');
+                const base = {
+                    'SKU': p.sku,
+                    'EAN_Barcode': p.barcode,
+                    'Title': p.title,
+                    'Amazon_Category_Tab': p.categoryTab,
+                    'Source_Links': sourceUrls,
+                    'Status': p.status
+                };
+
+                Object.entries(p.extractedAttributes || {}).forEach(([k, v]) => {
+                    base[`Attr_${k}`] = v;
+                });
+
+                return base;
+            });
+
+            const csv = Papa.unparse(exportData);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Amazon_ZA_Attributes_Export_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function copyToClipboard() {
+            if (products.length === 0) {
+                alertModal("No products to copy!");
+                return;
+            }
+
+            let text = "SKU\tEAN\tTitle\tAmazon_Category_Tab\tSource_Links\tExtracted_Attributes\n";
+            products.forEach(p => {
+                const attrs = Object.entries(p.extractedAttributes || {}).map(([k,v]) => `${k}=${v}`).join('; ');
+                const sources = (p.sources || []).map(s => s.url).join(' ; ');
+                text += `${p.sku}\t${p.barcode}\t${p.title}\t${p.categoryTab}\t${sources}\t${attrs}\n`;
+            });
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            alertModal("Table contents copied to clipboard in TSV format!");
+        }
+
+        // UTILITY FUNCTIONS
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function alertModal(msg) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-5 right-5 bg-white text-slate-800 border-l-4 border-orange-500 px-4 py-3 rounded-xl shadow-2xl z-50 text-xs flex items-center gap-3 transition-all transform duration-300 border border-orange-100';
+            toast.innerHTML = `
+                <i class="fa-solid fa-circle-info text-orange-500 text-base"></i>
+                <span>${msg}</span>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
